@@ -1,0 +1,28 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+crash.log
+
+# Credentials
+*.pem
+*.key
+.env
+.vault-password
+vault-password.txt
+credentials.json
+service-account*.json
+
+# Ansible secrets
+ansible/group_vars/all/vault.yml
+
+# Python
+__pycache__/
+*.pyc
+venv/
+ansible-venv/
+
+# Editor
+.vscode/
