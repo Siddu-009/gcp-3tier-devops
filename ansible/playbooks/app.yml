@@ -1,0 +1,86 @@
+---
+- name: Deploy Flask application server
+  hosts: app_servers
+  become: true
+
+  vars_files:
+    - ../group_vars/all/main.yml
+    - ../group_vars/all/vault.yml
+
+  tasks:
+    - name: Install Flask, Gunicorn and PostgreSQL driver
+      ansible.builtin.apt:
+        name:
+          - python3-flask
+          - python3-gunicorn
+          - python3-psycopg2
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create application directory
+      ansible.builtin.file:
+        path: /opt/devops-app
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy Flask application
+      ansible.builtin.copy:
+        src: ../app/app.py
+        dest: /opt/devops-app/app.py
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart Flask application
+
+    - name: Create application environment file
+      ansible.builtin.template:
+        src: ../templates/app.env.j2
+        dest: /opt/devops-app/app.env
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      notify: Restart Flask application
+
+    - name: Create Flask systemd service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/devops-app.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=GCP Three Tier Flask Application
+          After=network.target
+
+          [Service]
+          User=root
+          WorkingDirectory=/opt/devops-app
+          EnvironmentFile=/opt/devops-app/app.env
+          ExecStart=/usr/bin/python3 -m gunicorn --workers 2 --bind 0.0.0.0:8080 app:app
+          Restart=always
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart Flask application
+
+    - name: Enable and start Flask application
+      ansible.builtin.systemd:
+        name: devops-app
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Apply application changes
+      ansible.builtin.meta: flush_handlers
+
+  handlers:
+    - name: Restart Flask application
+      ansible.builtin.systemd:
+        name: devops-app
+        state: restarted
+        daemon_reload: true
