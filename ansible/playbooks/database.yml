@@ -1,0 +1,77 @@
+---
+- name: Configure PostgreSQL database server
+  hosts: database_servers
+  become: true
+
+  vars_files:
+    - ../group_vars/all/main.yml
+    - ../group_vars/all/vault.yml
+
+  vars:
+    postgres_config: /etc/postgresql/15/main/postgresql.conf
+    postgres_hba: /etc/postgresql/15/main/pg_hba.conf
+
+  tasks:
+    - name: Install PostgreSQL and Python PostgreSQL driver
+      ansible.builtin.apt:
+        name:
+          - postgresql
+          - postgresql-contrib
+          - python3-psycopg2
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Configure PostgreSQL to listen on private IP
+      ansible.builtin.lineinfile:
+        path: "{{ postgres_config }}"
+        regexp: "^#?listen_addresses\\s*="
+        line: "listen_addresses = '{{ db_host }},localhost'"
+      notify: Restart PostgreSQL
+
+    - name: Configure secure password encryption
+      ansible.builtin.lineinfile:
+        path: "{{ postgres_config }}"
+        regexp: "^#?password_encryption\\s*="
+        line: "password_encryption = 'scram-sha-256'"
+      notify: Restart PostgreSQL
+
+    - name: Allow application VM to connect to application database
+      ansible.builtin.lineinfile:
+        path: "{{ postgres_hba }}"
+        line: "host {{ db_name }} {{ db_user }} {{ app_host }}/32 scram-sha-256"
+        state: present
+      notify: Restart PostgreSQL
+
+    - name: Enable and start PostgreSQL
+      ansible.builtin.service:
+        name: postgresql
+        state: started
+        enabled: true
+
+    - name: Apply PostgreSQL configuration changes
+      ansible.builtin.meta: flush_handlers
+
+    - name: Create application database user
+      become_user: postgres
+      community.postgresql.postgresql_user:
+        name: "{{ db_user }}"
+        password: "{{ db_password }}"
+        role_attr_flags: LOGIN
+        state: present
+        login_unix_socket: /var/run/postgresql
+
+    - name: Create application database
+      become_user: postgres
+      community.postgresql.postgresql_db:
+        name: "{{ db_name }}"
+        owner: "{{ db_user }}"
+        encoding: UTF8
+        state: present
+        login_unix_socket: /var/run/postgresql
+
+  handlers:
+    - name: Restart PostgreSQL
+      ansible.builtin.service:
+        name: postgresql
+        state: restarted
