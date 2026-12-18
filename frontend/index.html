@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NovaStore | Modern Shopping</title>
+<style>
+:root {
+  --dark:#172033;
+  --primary:#5b5ce2;
+  --light:#f5f6fb;
+  --muted:#737b8c;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:var(--dark);background:#fff}
+header{height:72px;padding:0 7%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;z-index:5}
+.logo{font-size:25px;font-weight:800;color:var(--primary)}
+nav{display:flex;gap:28px}
+nav a{text-decoration:none;color:var(--dark);font-size:14px}
+.cart{background:var(--primary);color:white;padding:12px 19px;border-radius:9px;border:0;cursor:pointer}
+.hero{padding:75px 8%;background:linear-gradient(110deg,#eeefff,#f8f8ff);display:flex;align-items:center;justify-content:space-between;gap:30px}
+.hero h1{font-size:clamp(36px,5vw,58px);line-height:1.1;margin:0 0 18px}
+.hero p{color:var(--muted);font-size:17px;line-height:1.7;max-width:480px}
+.hero button{background:var(--primary);color:white;border:0;border-radius:8px;padding:15px 25px;font-size:15px;cursor:pointer}
+.hero-art{font-size:130px;background:#fff;border-radius:35px;padding:35px;box-shadow:0 20px 50px #4c4c991a}
+.status{padding:14px 8%;font-size:13px;color:var(--muted);background:#fafaff}
+.status span{font-weight:bold}
+main{padding:48px 8%}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+h2{font-size:29px;margin:0 0 8px}
+.subtitle{color:var(--muted);margin:0 0 25px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+input,select{padding:12px 14px;border:1px solid #ddd;border-radius:8px;font-size:14px}
+input{min-width:230px}
+.products{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.card{border:1px solid #eee;border-radius:15px;overflow:hidden;transition:.2s;background:white}
+.card:hover{transform:translateY(-5px);box-shadow:0 12px 30px #17203312}
+.product-image{height:190px;display:flex;align-items:center;justify-content:center;font-size:75px;background:var(--light)}
+.product-info{padding:17px}
+.category{font-size:11px;color:var(--primary);font-weight:bold;text-transform:uppercase}
+.product-info h3{font-size:16px;margin:9px 0}
+.price-row{display:flex;align-items:center;justify-content:space-between;margin-top:15px}
+.price{font-weight:800;font-size:18px}
+.add{background:var(--dark);color:white;border:0;padding:10px 13px;border-radius:7px;cursor:pointer}
+.add:hover{background:var(--primary)}
+.promo{margin-top:55px;padding:35px;border-radius:16px;background:var(--dark);color:white;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.promo p{color:#c6c9d5}
+footer{padding:30px 8%;background:#111827;color:#c6c9d5;font-size:13px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+#cartPanel{display:none;position:fixed;right:20px;top:85px;width:min(350px,90vw);background:white;z-index:10;padding:22px;border-radius:14px;box-shadow:0 10px 50px #0003;border:1px solid #eee}
+#cartPanel h3{margin-top:0}
+#cartItems{font-size:14px;line-height:2}
+#cartPanel button{cursor:pointer}
+@media(max-width:900px){.products{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){
+ header{padding:0 5%}nav{display:none}
+ .hero{padding:50px 7%}.hero-art{font-size:75px;padding:20px}
+ main{padding:38px 5%}.products{gap:12px}
+ .product-image{height:135px;font-size:55px}
+ .product-info{padding:12px}.product-info h3{font-size:14px}
+ .price{font-size:15px}.add{padding:8px}
+ .promo{padding:25px;display:block}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">NovaStore.</div>
+  <nav>
+    <a href="#">Home</a>
+    <a href="#products">Products</a>
+    <a href="#about">About</a>
+  </nav>
+  <button class="cart" onclick="toggleCart()">Cart (<span id="cartCount">0</span>)</button>
+</header>
+
+<section class="hero">
+  <div>
+    <div style="color:#5b5ce2;font-weight:bold;margin-bottom:15px">THE NEW SEASON COLLECTION</div>
+    <h1>Discover products<br>you'll love.</h1>
+    <p>Explore everyday essentials, modern technology and lifestyle products — all in one place.</p>
+    <button onclick="document.querySelector('#products').scrollIntoView({behavior:'smooth'})">Explore products →</button>
+  </div>
+  <div class="hero-art">🛍️</div>
+</section>
+
+<div class="status">Application status: <span id="apiStatus">Checking backend...</span></div>
+
+<main id="products">
+  <div class="section-head">
+    <div>
+      <h2>Featured Products</h2>
+      <p class="subtitle">Handpicked essentials for your everyday life.</p>
+    </div>
+  </div>
+  <div class="tools">
+    <input id="search" placeholder="Search products..." oninput="renderProducts()">
+    <select id="category" onchange="renderProducts()">
+      <option value="All">All categories</option>
+      <option>Electronics</option>
+      <option>Fashion</option>
+      <option>Accessories</option>
+      <option>Home</option>
+    </select>
+  </div>
+  <div class="products" id="productGrid"></div>
+
+  <section class="promo" id="about">
+    <div>
+      <h2>Shopping made simple.</h2>
+      <p>Discover your next favourite product with NovaStore.</p>
+    </div>
+    <div style="font-size:55px">✨</div>
+  </section>
+</main>
+
+<div id="cartPanel">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h3>Your Shopping Cart</h3>
+    <button onclick="toggleCart()" style="border:0;background:none;font-size:22px">×</button>
+  </div>
+  <div id="cartItems">Your cart is empty.</div>
+  <hr>
+  <strong>Total: ₹<span id="cartTotal">0</span></strong>
+  <p><button class="cart" style="margin-top:15px" onclick="alert('Demo storefront: checkout is not connected yet.')">Proceed to checkout</button></p>
+</div>
+
+<footer>
+  <strong>NovaStore.</strong>
+  <span>GCP Three-Tier DevOps Demo · Built with Flask, PostgreSQL and Nginx</span>
+  <span>© 2026 NovaStore</span>
+</footer>
+
+<script>
+const products = [
+ {id:1,name:"Wireless Headphones",category:"Electronics",price:2499,emoji:"🎧"},
+ {id:2,name:"Smart Watch",category:"Electronics",price:3299,emoji:"⌚"},
+ {id:3,name:"Classic Sneakers",category:"Fashion",price:1899,emoji:"👟"},
+ {id:4,name:"Travel Backpack",category:"Accessories",price:1499,emoji:"🎒"},
+ {id:5,name:"Premium Sunglasses",category:"Accessories",price:999,emoji:"🕶️"},
+ {id:6,name:"Modern Desk Lamp",category:"Home",price:1299,emoji:"💡"},
+ {id:7,name:"Bluetooth Speaker",category:"Electronics",price:1799,emoji:"🔊"},
+ {id:8,name:"Casual Hoodie",category:"Fashion",price:1599,emoji:"👕"}
+];
+let cart = [];
+
+function renderProducts(){
+ const query=document.getElementById('search').value.toLowerCase();
+ const category=document.getElementById('category').value;
+ const filtered=products.filter(p=>
+  p.name.toLowerCase().includes(query) &&
+  (category==="All" || p.category===category)
+ );
+ document.getElementById('productGrid').innerHTML=filtered.map(p=>`
+  <article class="card">
+   <div class="product-image">${p.emoji}</div>
+   <div class="product-info">
+    <div class="category">${p.category}</div>
+    <h3>${p.name}</h3>
+    <div class="price-row">
+     <span class="price">₹${p.price.toLocaleString('en-IN')}</span>
+     <button class="add" onclick="addToCart(${p.id})">Add +</button>
+    </div>
+   </div>
+  </article>`).join('') || '<p>No products found.</p>';
+}
+function addToCart(id){
+ const item=cart.find(p=>p.id===id);
+ if(item)item.quantity++;
+ else cart.push({...products.find(p=>p.id===id),quantity:1});
+ updateCart();
+}
+function updateCart(){
+ const count=cart.reduce((sum,p)=>sum+p.quantity,0);
+ const total=cart.reduce((sum,p)=>sum+p.price*p.quantity,0);
+ document.getElementById('cartCount').textContent=count;
+ document.getElementById('cartTotal').textContent=total.toLocaleString('en-IN');
+ document.getElementById('cartItems').innerHTML=cart.length
+  ? cart.map(p=>`${p.emoji} ${p.name} × ${p.quantity} — ₹${(p.price*p.quantity).toLocaleString('en-IN')}`).join('<br>')
+  : 'Your cart is empty.';
+}
+function toggleCart(){
+ const panel=document.getElementById('cartPanel');
+ panel.style.display=panel.style.display==='block'?'none':'block';
+}
+renderProducts();
+fetch('/health').then(r=>{if(!r.ok)throw Error();return r.json()})
+ .then(()=>document.getElementById('apiStatus').textContent='Connected · Flask API healthy')
+ .catch(()=>document.getElementById('apiStatus').textContent='Frontend loaded · API check unavailable');
+</script>
+</body>
+</html>

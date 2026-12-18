@@ -1,5 +1,5 @@
 ---
-- name: Configure Nginx reverse proxy
+- name: Deploy NovaStore frontend and configure Nginx
   hosts: web_servers
   become: true
 
@@ -14,13 +14,30 @@
         update_cache: true
         cache_valid_time: 3600
 
+    - name: Create NovaStore frontend directory
+      ansible.builtin.file:
+        path: /var/www/novastore
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: "0755"
+
+    - name: Deploy NovaStore frontend files
+      ansible.builtin.copy:
+        src: ../../frontend/
+        dest: /var/www/novastore/
+        owner: www-data
+        group: www-data
+        mode: "0644"
+        directory_mode: "0755"
+
     - name: Remove default Nginx site
       ansible.builtin.file:
         path: /etc/nginx/sites-enabled/default
         state: absent
       notify: Restart Nginx
 
-    - name: Configure application reverse proxy
+    - name: Configure Nginx frontend and backend routing
       ansible.builtin.template:
         src: ../templates/nginx.conf.j2
         dest: /etc/nginx/sites-available/devops-app
