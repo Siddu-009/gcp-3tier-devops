@@ -109,3 +109,37 @@ resource "google_compute_router_nat" "nat" {
     filter = "ERRORS_ONLY"
   }
 }
+
+# Temporary SSH access from the current Cloud Shell public IP.
+resource "google_compute_firewall" "allow_cloudshell_ssh" {
+  name      = "gcp-3tier-allow-cloudshell-ssh"
+  network   = google_compute_network.vpc.name
+  direction = "INGRESS"
+
+  source_ranges = ["34.21.214.127/32"]
+  target_tags   = ["web"]
+
+  allow {
+    protocol = "tcp"
+    ports    = ["22"]
+  }
+
+  description = "Temporary SSH access from Cloud Shell"
+}
+
+# Allow the web VM to SSH into private application and database VMs.
+resource "google_compute_firewall" "web_to_private_ssh" {
+  name      = "gcp-3tier-web-to-private-ssh"
+  network   = google_compute_network.vpc.name
+  direction = "INGRESS"
+
+  source_tags = ["web"]
+  target_tags = ["app", "database"]
+
+  allow {
+    protocol = "tcp"
+    ports    = ["22"]
+  }
+
+  description = "Allow SSH from web bastion to private application and database tiers"
+}

@@ -1,0 +1,56 @@
+---
+- name: Configure Nginx reverse proxy
+  hosts: web_servers
+  become: true
+
+  vars_files:
+    - ../group_vars/all/main.yml
+
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Remove default Nginx site
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Restart Nginx
+
+    - name: Configure application reverse proxy
+      ansible.builtin.template:
+        src: ../templates/nginx.conf.j2
+        dest: /etc/nginx/sites-available/devops-app
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart Nginx
+
+    - name: Enable application Nginx site
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/devops-app
+        dest: /etc/nginx/sites-enabled/devops-app
+        state: link
+      notify: Restart Nginx
+
+    - name: Enable and start Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Apply Nginx configuration changes
+      ansible.builtin.meta: flush_handlers
+
+    - name: Validate Nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+  handlers:
+    - name: Restart Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted

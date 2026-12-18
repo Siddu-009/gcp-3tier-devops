@@ -6,13 +6,13 @@ variable "project_id" {
 variable "region" {
   description = "GCP region"
   type        = string
-  default     = "europe-west4"
+  default     = "us-west1"
 }
 
 variable "zone" {
   description = "GCP zone"
   type        = string
-  default     = "europe-west4-a"
+  default     = "us-west1-a"
 }
 
 variable "ssh_user" {
