@@ -143,3 +143,20 @@ resource "google_compute_firewall" "web_to_private_ssh" {
 
   description = "Allow SSH from web bastion to private application and database tiers"
 }
+
+# Allow Prometheus on the web VM to scrape Node Exporter on private VMs.
+resource "google_compute_firewall" "prometheus_to_exporters" {
+  name      = "gcp-3tier-prometheus-to-exporters"
+  network   = google_compute_network.vpc.name
+  direction = "INGRESS"
+
+  source_tags = ["web"]
+  target_tags = ["app", "database"]
+
+  allow {
+    protocol = "tcp"
+    ports    = ["9100"]
+  }
+
+  description = "Allow Prometheus on web VM to scrape private VM Node Exporters"
+}

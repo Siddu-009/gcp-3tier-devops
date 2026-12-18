@@ -1,0 +1,40 @@
+---
+- name: Configure Grafana Prometheus data source
+  hosts: web_servers
+  become: true
+
+  tasks:
+    - name: Ensure Grafana datasource provisioning directory exists
+      ansible.builtin.file:
+        path: /etc/grafana/provisioning/datasources
+        state: directory
+        owner: root
+        group: grafana
+        mode: "0750"
+
+    - name: Provision Prometheus datasource
+      ansible.builtin.template:
+        src: ../templates/grafana-datasource.yml.j2
+        dest: /etc/grafana/provisioning/datasources/prometheus.yml
+        owner: root
+        group: grafana
+        mode: "0640"
+      notify: Restart Grafana
+
+    - name: Apply provisioning changes
+      ansible.builtin.meta: flush_handlers
+
+    - name: Wait for Grafana health
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3000/api/health
+        status_code: 200
+      register: grafana_health
+      retries: 12
+      delay: 5
+      until: grafana_health.status == 200
+
+  handlers:
+    - name: Restart Grafana
+      ansible.builtin.service:
+        name: grafana-server
+        state: restarted
