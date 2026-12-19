@@ -1,0 +1,63 @@
+name: Application CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  application-validation:
+    name: Validate Application
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Flask Python syntax
+        run: python -m py_compile ansible/app/app.py
+
+      - name: Validate frontend checkout integration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          html = Path("frontend/index.html").read_text()
+          required = [
+              'id="checkoutForm"',
+              'id="checkoutOverlay"',
+              'fetch("/api/checkout"',
+          ]
+
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit(f"Frontend validation failed: {missing}")
+
+          print("SUCCESS: Checkout frontend validation passed.")
+          PY
+
+      - name: Validate workflow and Ansible YAML syntax
+        run: |
+          python -m pip install PyYAML
+          python - <<'PY'
+          import yaml
+          from pathlib import Path
+
+          files = [
+              ".github/workflows/terraform-check.yml",
+              ".github/workflows/deploy.yml",
+              "ansible/playbooks/app.yml",
+              "ansible/playbooks/web.yml",
+          ]
+
+          for filename in files:
+              with open(filename) as file:
+                  yaml.safe_load(file)
+              print(f"VALID: {filename}")
+          PY
