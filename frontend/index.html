@@ -60,6 +60,49 @@ footer{padding:30px 8%;background:#111827;color:#c6c9d5;font-size:13px;display:f
  .price{font-size:15px}.add{padding:8px}
  .promo{padding:25px;display:block}
 }
+
+/* Checkout form */
+.checkout-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.55);
+  z-index: 30;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.checkout-box {
+  width: min(460px, 100%);
+  background: white;
+  padding: 24px;
+  border-radius: 14px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.checkout-box h2 { margin-top: 0; }
+.checkout-box label {
+  display: block;
+  margin: 12px 0 5px;
+  font-weight: 600;
+}
+.checkout-box input, .checkout-box textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px;
+  border: 1px solid #ccd0dc;
+  border-radius: 7px;
+  font: inherit;
+}
+.checkout-box textarea { min-height: 75px; resize: vertical; }
+.checkout-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.checkout-actions button { flex: 1; padding: 12px; cursor: pointer; }
+#checkoutMessage { margin-top: 12px; font-weight: 600; }
+
 </style>
 </head>
 <body>
@@ -121,7 +164,35 @@ footer{padding:30px 8%;background:#111827;color:#c6c9d5;font-size:13px;display:f
   <div id="cartItems">Your cart is empty.</div>
   <hr>
   <strong>Total: ₹<span id="cartTotal">0</span></strong>
-  <p><button class="cart" style="margin-top:15px" onclick="alert('Demo storefront: checkout is not connected yet.')">Proceed to checkout</button></p>
+  <p><button class="cart" style="margin-top:15px" onclick="openCheckout()">Proceed to checkout</button></p>
+</div>
+
+
+<div id="checkoutOverlay" class="checkout-overlay">
+  <div class="checkout-box">
+    <h2>Complete Your Order</h2>
+    <p>Enter your delivery details to place this demo order.</p>
+
+    <form id="checkoutForm">
+      <label for="customerName">Full name</label>
+      <input id="customerName" name="name" maxlength="100" required>
+
+      <label for="customerEmail">Email</label>
+      <input id="customerEmail" name="email" type="email" required>
+
+      <label for="customerPhone">Phone number</label>
+      <input id="customerPhone" name="phone" type="tel" required>
+
+      <label for="customerAddress">Delivery address</label>
+      <textarea id="customerAddress" name="address" maxlength="500" required></textarea>
+
+      <div id="checkoutMessage" role="status"></div>
+      <div class="checkout-actions">
+        <button type="button" onclick="closeCheckout()">Cancel</button>
+        <button type="submit" id="placeOrderButton">Place order</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <footer>
@@ -182,6 +253,79 @@ function toggleCart(){
  const panel=document.getElementById('cartPanel');
  panel.style.display=panel.style.display==='block'?'none':'block';
 }
+
+function openCheckout() {
+  if (!cart.length) {
+    alert("Your cart is empty. Please add a product first.");
+    return;
+  }
+  document.getElementById("checkoutMessage").textContent = "";
+  document.getElementById("checkoutOverlay").style.display = "flex";
+}
+
+function closeCheckout() {
+  document.getElementById("checkoutOverlay").style.display = "none";
+}
+
+document.getElementById("checkoutForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  if (!cart.length) {
+    document.getElementById("checkoutMessage").textContent = "Your cart is empty.";
+    return;
+  }
+
+  const message = document.getElementById("checkoutMessage");
+  const button = document.getElementById("placeOrderButton");
+  message.textContent = "Submitting your order...";
+  button.disabled = true;
+
+  const payload = {
+    customer: {
+      name: document.getElementById("customerName").value.trim(),
+      email: document.getElementById("customerEmail").value.trim(),
+      phone: document.getElementById("customerPhone").value.trim(),
+      address: document.getElementById("customerAddress").value.trim()
+    },
+    items: cart.map(item => ({
+      id: item.id,
+      quantity: item.quantity
+    }))
+  };
+
+  try {
+    const response = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to place your order.");
+    }
+
+    message.textContent =
+      "Order placed successfully! Order: " + result.order_number +
+      " | Total: ₹" + Number(result.total).toLocaleString("en-IN");
+
+    cart = [];
+    updateCart();
+    document.getElementById("checkoutForm").reset();
+    setTimeout(() => {
+      closeCheckout();
+      document.getElementById("cartPanel").style.display = "none";
+    }, 3500);
+
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+
 renderProducts();
 fetch('/health').then(r=>{if(!r.ok)throw Error();return r.json()})
  .then(()=>document.getElementById('apiStatus').textContent='Connected · Flask API healthy')
