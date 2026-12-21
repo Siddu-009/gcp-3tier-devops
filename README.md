@@ -1,114 +1,185 @@
 # GCP Three-Tier DevOps Project
 
-A three-tier application deployment on Google Cloud Platform (GCP).
-Terraform provisions the infrastructure, while Ansible configures servers and deploys the application.
+A three-tier application deployment on **Google Cloud Platform (GCP)**, provisioned using Terraform and configured using Ansible.
 
-The project demonstrates Infrastructure as Code (IaC), configuration management, secure secret handling, application deployment, and infrastructure monitoring.
-
-## Project Overview
-
-The project contains three main layers:
-
-1. **Presentation Layer:** Nginx serves the NovaStore e-commerce demo frontend.
-2. **Application Layer:** Python Flask application served using Gunicorn.
-3. **Database Layer:** PostgreSQL database hosted on a private VM.
-
-Prometheus and Grafana provide infrastructure monitoring.
+This project demonstrates Infrastructure as Code (IaC), configuration management, secure networking, application deployment, database integration, load balancing, and monitoring configuration.
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    U["User / Browser"]
-    W["Web VM - Nginx"]
-    F["NovaStore Frontend"]
-    A["App VM - Flask + Gunicorn"]
-    D[("Database VM - PostgreSQL")]
-    P["Prometheus"]
-    G["Grafana"]
-    N1["Node Exporter - Web"]
-    N2["Node Exporter - App"]
-    N3["Node Exporter - Database"]
+The application follows a three-tier architecture:
 
-    U --> W
-    W --> F
-    W --> A
-    A --> D
+1. **Presentation Tier:** Nginx serves the NovaStore e-commerce frontend.
+2. **Application Tier:** Python Flask application served through Gunicorn.
+3. **Database Tier:** PostgreSQL hosted on a private Compute Engine VM.
 
-    N1 --> P
-    N2 --> P
-    N3 --> P
-    P --> G
-```
-
-### Infrastructure
-
-- Custom Google Cloud VPC and subnet
-- Three Compute Engine virtual machines
-- Private IP communication between application and database tiers
-- Firewall rules for controlled network access
-- Cloud Router and Cloud NAT
-- IAM and Cloud Storage resources
-- Terraform-managed infrastructure
+The infrastructure is provisioned in a custom GCP network, with private communication between application and database tiers.
 
 ## Technology Stack
 
 | Area | Technologies |
 |---|---|
 | Cloud | Google Cloud Platform |
-| Infrastructure as Code | Terraform |
+| IaC | Terraform |
 | Configuration Management | Ansible |
 | Secrets Management | Ansible Vault |
 | Frontend | HTML, CSS, JavaScript |
 | Web Server | Nginx |
 | Backend | Python, Flask, Gunicorn |
 | Database | PostgreSQL |
-| Monitoring | Prometheus, Grafana |
-| Metrics Exporter | Node Exporter |
+| Monitoring Configuration | Prometheus, Grafana, Node Exporter |
 | Version Control | Git, GitHub |
 | Automation | GitHub Actions |
+| Networking | VPC, Firewall, Cloud NAT, Load Balancing, Cloud DNS |
 
-## Project Features
+## Infrastructure Components
 
-### Infrastructure Provisioning
-- Provision cloud infrastructure using Terraform.
-- Create a custom VPC, subnet, firewall rules, VMs, and supporting resources.
-- Keep infrastructure configuration separate from server configuration.
+- Custom VPC and subnet.
+- Three Compute Engine virtual machines.
+- Private IP communication between application and database servers.
+- Firewall rules for controlled network access.
+- Cloud Router and Cloud NAT.
+- IAM and Cloud Storage resources.
+- Static external IP address.
+- Google Cloud Load Balancer with backend health checks.
+- Custom domain and DNS configuration.
 
-### Configuration Management
-- Use Ansible playbooks to configure the database, application, web, and monitoring servers.
-- Maintain reusable templates and inventory configuration.
-- Deploy application services using systemd.
+Terraform manages the infrastructure resources and keeps infrastructure provisioning separate from application configuration.
 
-### Secure Configuration
-- Store database credentials using Ansible Vault.
-- Keep secret files, Terraform state, credentials, and local environment files out of Git.
-- Restrict application and database communication to private network paths.
+## Application Components
 
-### Application Deployment
-- Serve the NovaStore storefront through Nginx.
-- Reverse-proxy application API requests to the Flask backend.
-- Connect the Flask backend to PostgreSQL.
+### Frontend
+- NovaStore e-commerce demonstration storefront.
+- Product catalogue with search and category filtering.
+- Browser-side shopping cart.
+- Nginx serves frontend files and reverse-proxies API requests.
 
-### Monitoring
-- Install Node Exporter on all three VMs.
-- Configure Prometheus to scrape system metrics.
-- Use Grafana with Prometheus as its data source.
-- Access Grafana through a secure SSH tunnel rather than exposing its port publicly.
+### Backend
+- Python Flask application.
+- Gunicorn application server.
+- Health and database connectivity endpoints.
+- Demo items API.
+- Order submission endpoint.
+
+### Database
+- PostgreSQL hosted on a private VM.
+- Application-to-database communication over the private network.
+- Database tables for orders and order items.
+
+**Note:** This is a demonstration application, not a production e-commerce platform. Payment processing and a fully persistent customer shopping cart are not implemented.
+
+## Infrastructure Automation with Terraform
+
+Terraform provisions:
+- VPC and subnet.
+- Firewall rules.
+- Compute Engine instances.
+- Network routing and Cloud NAT.
+- IAM and storage resources.
+- Load-balancing resources.
+
+## Configuration Management with Ansible
+
+Ansible playbooks automate:
+- PostgreSQL installation and configuration.
+- Flask application deployment.
+- Nginx installation and frontend deployment.
+- Systemd service configuration.
+- Monitoring and Grafana provisioning configuration.
+
+Reusable templates, inventory files, and playbooks help maintain consistent server configuration.
+
+## Security
+
+- Ansible Vault for sensitive configuration.
+- Private networking for application and database communication.
+- Restricted firewall access.
+- SSH access through configured GCP authentication.
+- Monitoring interfaces are intended to be accessed privately.
+- Secrets, private keys, Terraform state, and local credentials are excluded from Git.
+
+## Monitoring
+
+The repository includes Terraform and Ansible configuration for:
+- Prometheus metrics collection.
+- Node Exporter on infrastructure VMs.
+- Grafana provisioning.
+- Prometheus as the Grafana data source.
+
+Monitoring deployment was not included in the latest time-limited lab run. These configurations are available in the repository for deployment and verification.
+
+## Domain, Load Balancing and HTTPS
+
+The project includes:
+- Custom domain DNS records.
+- Google Cloud Load Balancing.
+- Backend health checks.
+- Google-managed SSL certificate configuration.
+- HTTPS forwarding and HTTP-to-HTTPS redirection configuration.
+
+The managed certificate was still provisioning during the latest lab verification. Therefore, successful HTTPS access through the load balancer remains to be confirmed.
 
 ## Application Endpoints
 
-The web VM serves the frontend and proxies API requests to Flask.
-
 | Endpoint | Purpose |
 |---|---|
-| `/` | NovaStore storefront |
-| `/health` | Backend health check |
-| `/db-check` | PostgreSQL connectivity check |
-| `/items` | Demo application items API |
+| `/` | NovaStore frontend |
+| `/health` | Flask health check |
+| `/db-check` | Database connectivity check |
+| `/items` | Demo products API |
 | `/nginx-health` | Nginx health check |
 
-The storefront includes a sample product catalogue, search, category filtering, and a browser-side shopping cart. The cart uses demo data; checkout and payment processing are not implemented.
+## Deployment Workflow
+
+1. Configure GCP project and authentication.
+2. Initialize and validate Terraform.
+3. Provision cloud infrastructure.
+4. Configure Ansible inventory using Terraform outputs.
+5. Create encrypted Ansible Vault variables.
+6. Deploy the database tier.
+7. Deploy the application tier.
+8. Deploy the web tier.
+9. Configure monitoring when required.
+10. Verify application endpoints, database connectivity, and infrastructure health.
+
+### Terraform Commands
+
+Run from the `terraform` directory:
+
+```bash
+terraform init
+terraform fmt -check
+terraform validate
+terraform plan
+terraform apply
+```
+
+Provide the required project, region, zone, SSH username, and public key variables.
+
+### Ansible Commands
+
+Run from the `ansible` directory after configuring inventory, SSH access, and Vault variables:
+
+```bash
+ansible-playbook playbooks/database.yml --ask-vault-pass
+ansible-playbook playbooks/app.yml --ask-vault-pass
+ansible-playbook playbooks/web.yml --ask-vault-pass
+```
+
+Monitoring configuration can be deployed using the monitoring and Grafana provisioning playbooks when required.
+
+## Validation
+
+The project work included:
+- Terraform formatting and validation.
+- Ansible syntax and connectivity checks.
+- Nginx configuration validation.
+- Frontend access verification.
+- Flask health endpoint testing.
+- PostgreSQL connectivity testing.
+- Load balancer backend health verification.
+- DNS resolution checks.
+
+Monitoring and load-balancer HTTPS should be independently verified before considering those components fully operational.
 
 ## Repository Structure
 
@@ -124,8 +195,7 @@ gcp-3tier-devops/
 │   ├── iam.tf
 │   ├── storage.tf
 │   ├── monitoring.tf
-│   ├── outputs.tf
-│   └── variables.tf
+│   └── outputs.tf
 ├── ansible/
 │   ├── inventory/
 │   ├── group_vars/
@@ -133,99 +203,20 @@ gcp-3tier-devops/
 │   ├── templates/
 │   └── app/
 ├── frontend/
-│   └── index.html
 ├── application/
 ├── monitoring/
 ├── scripts/
 └── README.md
 ```
 
-## Deployment Workflow
+## Future Enhancements
 
-The deployment follows this sequence:
-
-1. Configure GCP project details and authentication.
-2. Initialize and validate Terraform.
-3. Provision the network, VMs, and supporting infrastructure.
-4. Configure the Ansible inventory using the Terraform outputs.
-5. Create the required encrypted Ansible Vault variables.
-6. Run the database playbook.
-7. Run the application playbook.
-8. Run the web playbook to deploy Nginx and the frontend.
-9. Run monitoring and Grafana provisioning playbooks.
-10. Verify the frontend, backend, database connection, and monitoring targets.
-
-### Terraform
-
-From the `terraform` directory:
-
-```bash
-terraform init
-terraform fmt -check
-terraform validate
-terraform plan
-terraform apply
-```
-
-Supply the required project, region, zone, SSH username, and public key variables according to `terraform/variables.tf`.
-
-### Ansible
-
-From the `ansible` directory, activate your Ansible environment and configure the inventory and Vault variables for your own deployment.
-
-Validate playbooks:
-
-```bash
-ansible-playbook playbooks/database.yml --syntax-check --ask-vault-pass
-ansible-playbook playbooks/app.yml --syntax-check --ask-vault-pass
-ansible-playbook playbooks/web.yml --syntax-check --ask-vault-pass
-ansible-playbook playbooks/monitoring.yml --syntax-check --ask-vault-pass
-ansible-playbook playbooks/grafana-provisioning.yml --syntax-check --ask-vault-pass
-```
-
-Deploy in order:
-
-```bash
-ansible-playbook playbooks/database.yml --ask-vault-pass
-ansible-playbook playbooks/app.yml --ask-vault-pass
-ansible-playbook playbooks/web.yml --ask-vault-pass
-ansible-playbook playbooks/monitoring.yml --ask-vault-pass
-ansible-playbook playbooks/grafana-provisioning.yml --ask-vault-pass
-```
-
-These commands assume your inventory, SSH access, and Vault variables are configured correctly.
-
-## Security Considerations
-
-- Application and database VMs use private IP addresses.
-- Database access is restricted to the application tier.
-- Ansible Vault protects sensitive configuration values.
-- Grafana and Prometheus are not exposed through public firewall rules.
-- SSH access uses the configured GCP/OS Login authentication.
-- Do not commit Vault files, passwords, private keys, service-account credentials, Terraform state, or local lab-specific inventory details.
-
-## Validation
-
-The deployment was tested with:
-
-- Terraform formatting and validation checks.
-- Ansible playbook syntax checks.
-- Ansible connectivity checks against all three VMs.
-- Nginx configuration validation.
-- Frontend access through the web VM.
-- Flask health endpoint verification.
-- PostgreSQL connectivity verification.
-- Prometheus target status verification.
-- Grafana login and dashboard access.
-
-## Future Improvements
-
-- Configure a custom domain and HTTPS.
-- Integrate the storefront with database-backed product data.
-- Implement persistent shopping cart and checkout functionality.
-- Add automated application build and deployment pipelines.
-- Add alerting and notification rules in Prometheus/Grafana.
-- Improve backup and recovery automation.
+- Complete and verify Google-managed HTTPS activation.
+- Deploy and validate Prometheus and Grafana in the active environment.
+- Add automated application build and deployment workflows.
+- Implement a fully persistent shopping cart and payment integration.
+- Add automated database backup and recovery.
+- Add monitoring alert rules and notification integration.
 
 ## Author
 
@@ -233,4 +224,4 @@ The deployment was tested with:
 
 GitHub: [Siddu-009](https://github.com/Siddu-009)
 
-Project Repository: [gcp-3tier-devops](https://github.com/Siddu-009/gcp-3tier-devops)
+Repository: [gcp-3tier-devops](https://github.com/Siddu-009/gcp-3tier-devops)
